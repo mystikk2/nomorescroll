@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "SocialLite Safari",
+  "version": "1.0.0",
+  "description": "Remove Instagram Reels & Explore, YouTube Shorts, and Snapchat Spotlight in Safari.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "*://*.instagram.com/*",
+    "*://*.youtube.com/*",
+    "*://*.snapchat.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "SocialLite Rules"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.instagram.com/*",
+        "*://*.youtube.com/*",
+        "*://*.snapchat.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}
