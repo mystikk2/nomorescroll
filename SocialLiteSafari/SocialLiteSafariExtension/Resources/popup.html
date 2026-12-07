@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SocialLite Safari</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>SocialLite Rules</h1>
+
+    <section class="group">
+      <h2>Instagram</h2>
+      <label class="row">
+        <span>Block Reels</span>
+        <input type="checkbox" id="igBlockReels" />
+      </label>
+      <label class="row">
+        <span>Block Explore</span>
+        <input type="checkbox" id="igBlockExplore" />
+      </label>
+      <label class="row">
+        <span>DM-Only Mode</span>
+        <input type="checkbox" id="igDmOnly" />
+      </label>
+    </section>
+
+    <section class="group">
+      <h2>YouTube</h2>
+      <label class="row">
+        <span>Block Shorts</span>
+        <input type="checkbox" id="ytBlockShorts" />
+      </label>
+      <label class="row">
+        <span>Hide Home Feed</span>
+        <input type="checkbox" id="ytHideHome" />
+      </label>
+    </section>
+
+    <section class="group">
+      <h2>Snapchat</h2>
+      <label class="row">
+        <span>Block Spotlight</span>
+        <input type="checkbox" id="scBlockSpotlight" />
+      </label>
+      <label class="row">
+        <span>Hide Stories</span>
+        <input type="checkbox" id="scBlockStories" />
+      </label>
+    </section>
+
+    <p class="hint">Changes apply immediately to open tabs.</p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
