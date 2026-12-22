@@ -1,12 +1,12 @@
 // ==UserScript==
 // @name         SocialLite Safari
 // @namespace    local.sociallite
-// @version      1.0.0
+// @version      1.0.1
 // @description  Remove Instagram Reels & Explore, YouTube Shorts, and Snapchat Spotlight in Safari.
 // @match        *://*.instagram.com/*
 // @match        *://*.youtube.com/*
 // @match        *://*.snapchat.com/*
-// @run-at       document-start
+// @run-at       document-end
 // @grant        none
 // ==/UserScript==
 
@@ -114,14 +114,20 @@
     return rules.join("\n");
   }
 
-  function applyStyles() {
-    let styleEl = document.getElementById(STYLE_ID);
-    if (!styleEl) {
-      styleEl = document.createElement("style");
-      styleEl.id = STYLE_ID;
-      (document.head || document.documentElement).appendChild(styleEl);
-    }
+  function applyStylesOnce() {
+    if (document.getElementById(STYLE_ID)) return;
+    const parent = document.head || document.documentElement;
+    if (!parent) return;
+    const styleEl = document.createElement("style");
+    styleEl.id = STYLE_ID;
     styleEl.textContent = buildCSS();
+    parent.appendChild(styleEl);
+  }
+
+  function hideIfNeeded(el) {
+    if (el && el.style && el.style.display !== "none") {
+      el.style.setProperty("display", "none", "important");
+    }
   }
 
   function enforceRoutePolicy() {
@@ -156,19 +162,17 @@
   }
 
   function cleanupDOM() {
-    applyStyles();
+    applyStylesOnce();
 
     if (platform === "instagram") {
       if (SETTINGS.igBlockReels) {
         document.querySelectorAll('a[href*="/reels"], a[href*="/reel/"]').forEach((el) => {
-          const item = el.closest('div[role="listitem"], li, nav a') || el;
-          item.style.setProperty("display", "none", "important");
+          hideIfNeeded(el.closest('div[role="listitem"], li, nav a') || el);
         });
       }
       if (SETTINGS.igBlockExplore) {
         document.querySelectorAll('a[href*="/explore"]').forEach((el) => {
-          const item = el.closest('div[role="listitem"], li, nav a') || el;
-          item.style.setProperty("display", "none", "important");
+          hideIfNeeded(el.closest('div[role="listitem"], li, nav a') || el);
         });
       }
     }
@@ -177,49 +181,60 @@
       document
         .querySelectorAll("ytm-pivot-bar-item-renderer, ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer")
         .forEach((el) => {
-          if ((el.innerText || "").trim().toLowerCase() === "shorts") {
-            el.style.setProperty("display", "none", "important");
+          if ((el.textContent || "").trim().toLowerCase() === "shorts") {
+            hideIfNeeded(el);
           }
         });
       document
         .querySelectorAll("ytm-video-with-context-renderer, ytd-video-renderer, ytd-rich-item-renderer")
         .forEach((card) => {
           if (card.querySelector('a[href*="/shorts/"]')) {
-            card.style.setProperty("display", "none", "important");
+            hideIfNeeded(card);
           }
         });
     }
 
     if (platform === "snapchat" && SETTINGS.scBlockSpotlight) {
       document.querySelectorAll('button, a, div[role="tab"]').forEach((el) => {
-        const label = ((el.getAttribute("aria-label") || "") + " " + (el.innerText || "")).toLowerCase();
+        const label = ((el.getAttribute("aria-label") || "") + " " + (el.textContent || "")).toLowerCase();
         if (label.includes("spotlight")) {
-          el.style.setProperty("display", "none", "important");
+          hideIfNeeded(el);
         }
       });
     }
   }
 
-  function runAll() {
-    enforceRoutePolicy();
-    cleanupDOM();
+  let timer = null;
+  function scheduleCleanup() {
+    if (timer) return;
+    timer = setTimeout(() => {
+      timer = null;
+      enforceRoutePolicy();
+      cleanupDOM();
+    }, 250);
   }
+
+  enforceRoutePolicy();
+  cleanupDOM();
 
   const origPush = history.pushState;
   history.pushState = function () {
-    origPush.apply(this, arguments);
-    runAll();
+    const result = origPush.apply(this, arguments);
+    scheduleCleanup();
+    return result;
   };
 
   const origReplace = history.replaceState;
   history.replaceState = function () {
-    origReplace.apply(this, arguments);
-    runAll();
+    const result = origReplace.apply(this, arguments);
+    scheduleCleanup();
+    return result;
   };
 
-  window.addEventListener("popstate", runAll);
-  runAll();
+  window.addEventListener("popstate", scheduleCleanup);
 
-  const observer = new MutationObserver(cleanupDOM);
-  observer.observe(document.documentElement, { childList: true, subtree: true });
+  if (document.body) {
+    const observer = new MutationObserver(scheduleCleanup);
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
 })();
